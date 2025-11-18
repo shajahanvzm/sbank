@@ -18,7 +18,9 @@ public class GatewayServerApplication {
         return builder.routes()
                 .route(p-> p
                         .path("/sbank/accounts/**")
-                        .filters(f-> f.rewritePath("/sbank/accounts/(?<segment>.*)", "/${segment}"))
+                        .filters(f-> f.rewritePath("/sbank/accounts/(?<segment>.*)", "/${segment}")
+                                .circuitBreaker(config -> config.setName("accountsCircuitBreaker")
+                                        .setFallbackUri("forward:/sbank/accounts")))
                         .uri("lb://ACCOUNT"))
                 .route(p-> p
                         .path("/sbank/loans/**")

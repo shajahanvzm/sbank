@@ -1,0 +1,80 @@
+services:
+  eurekaserver:
+    image: "shajahanvzm/eurekaserver:v1"
+    container_name: eurekaserver-ms
+    ports:
+      - "8070:8070"
+    deploy:
+      resources:
+        limits:
+          memory: 700m
+    networks:
+      - sbank
+  account:
+    image: "shajahanvzm/account:v1"
+    container_name: accounts-ms
+    ports:
+      - "9010:9010"
+    deploy:
+      resources:
+        limits:
+          memory: 700m
+    networks:
+      - sbank
+    depends_on:
+      eurekaserver:
+        condition: service_healthy
+    environment:
+      SPRING_CLIENT_SERVICEURL_DEFAULTZONE: http://eurekaserver:8070/eureka
+  cards:
+    image: "shajahanvzm/cards:v1"
+    container_name: cards-ms
+    ports:
+      - "9030:9030"
+    deploy:
+      resources:
+        limits:
+          memory: 700m
+    depends_on:
+      eurekaserver:
+        condition: service_healthy
+    environment:
+      SPRING_CLIENT_SERVICEURL_DEFAULTZONE: http://eurekaserver:8070/eureka
+    networks:
+      - sbank
+  loan:
+    image: "shajahanvzm/loan:v1"
+    container_name: loan-ms
+    ports:
+      - "9020:9020"
+    deploy:
+      resources:
+        limits:
+          memory: 700m
+    depends_on:
+      eurekaserver:
+        condition: service_healthy
+    environment:
+      SPRING_CLIENT_SERVICEURL_DEFAULTZONE: http://eurekaserver:8070/eureka
+    networks:
+      - sbank
+  gatewayserver:
+    image: "shajahanvzm/gatewayserver:v1"
+    container_name: gatewayserver-ms
+    ports:
+      - "8080:8080"
+    deploy:
+      resources:
+        limits:
+          memory: 700m
+    depends_on:
+      eurekaserver:
+        condition: service_healthy
+    environment:
+      SPRING_CLIENT_SERVICEURL_DEFAULTZONE: http://eurekaserver:8070/eureka
+    networks:
+      - sbank
+
+networks:
+  sbank:
+    driver: "bridge"

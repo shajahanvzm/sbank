@@ -14,6 +14,7 @@ public class StatusController {
 
     @GetMapping
     public String status() {
+        System.out.println("appName: " + appName);
         return appName + " Server is up!";
     }
 }
