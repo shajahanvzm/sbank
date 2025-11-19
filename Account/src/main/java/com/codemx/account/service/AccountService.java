@@ -13,4 +13,5 @@ public interface AccountService {
     public CustomerDto fecthAccountDetails(@RequestParam String mobile);
     boolean updateAccount(CustomerDto customerDto);
     boolean deleteAccount(String mobile);
+    boolean updateCommunicationSw(Long accountNumber);
 }

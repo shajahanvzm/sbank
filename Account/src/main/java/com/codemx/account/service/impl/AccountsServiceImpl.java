@@ -1,5 +1,6 @@
 package com.codemx.account.service.impl;
 
+import com.codemx.account.dto.AccountMessageDto;
 import com.codemx.account.dto.AccountsDto;
 import com.codemx.account.dto.CustomerDto;
 import com.codemx.account.entity.Accounts;
@@ -13,6 +14,8 @@ import com.codemx.account.repository.CustomerRepository;
 import com.codemx.account.service.AccountService;
 import lombok.AllArgsConstructor;
 import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.cloud.stream.function.StreamBridge;
 import org.springframework.stereotype.Service;
 import org.yaml.snakeyaml.LoaderOptions;
 
@@ -22,11 +25,12 @@ import java.util.Random;
 
 @Service
 @AllArgsConstructor
-
+@Slf4j
 public class AccountsServiceImpl implements AccountService {
 
     private final AccountsRepository accountsRepository;
-    public final CustomerRepository customerRepository;
+    private final CustomerRepository customerRepository;
+    private final StreamBridge streamBridge;
 
 
     @Override
@@ -39,7 +43,15 @@ public class AccountsServiceImpl implements AccountService {
 //        customer.setCreatedAt(LocalDateTime.now());
 //        customer.setCreatedBy("Anonymous");
         Customer customerDb =  customerRepository.save(customer);
-        accountsRepository.save(createAccount(customerDb));
+        Accounts accountDb = accountsRepository.save(createAccount(customerDb));
+        sendCommunication(accountDb, customerDb);
+        sendCommunication(accountDb, customerDb);
+    }
+    private void sendCommunication(Accounts account, Customer  customer){
+        var accountMessageDto   = new AccountMessageDto(account.getAccountNumber(), customer.getName(), customer.getEmail(), customer.getMobile());
+        log.info("Sending account message to customer " + accountMessageDto);
+        var result = streamBridge.send("sendCommunication-out-0", accountMessageDto);
+        log.info("Is the communication request successfully processed? : {} ",result);
     }
 
     @Override
@@ -85,6 +97,20 @@ public class AccountsServiceImpl implements AccountService {
         accountsRepository.deleteByCustomerId(customer.getCustomerId());
         customerRepository.deleteById(customer.getCustomerId());
         return true;
+    }
+
+    @Override
+    public boolean updateCommunicationSw(Long accountNumber) {
+        boolean isUpdated = false;
+        if(accountNumber != null){
+            Accounts accounts = accountsRepository.findById(accountNumber).orElseThrow(
+                    () -> new ResourceNotFoundException("Account", "AccountNumber",accountNumber.toString())
+            );
+            accounts.setCommunicationSw(true);
+            accountsRepository.save(accounts);
+            isUpdated = true;
+        }
+        return isUpdated;
     }
 
     private Accounts createAccount(Customer customer) {
